@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<meta name="description" content="HandWrite Studio: turn English or Bengali text and images into handwritten notebook pages. Free, in your browser.">
+<title>HandWrite Studio | Free &amp; Unlimited</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✍️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atma:wght@400;500&family=Caveat:wght@400;600&family=Galada&family=Indie+Flower&family=Kalam:wght@300;400&family=Patrick+Hand&family=Shadows+Into+Light&display=swap" rel="stylesheet">
+<style>
+:root{--teal:#0f766e;--teal-d:#115e59;--teal-l:#ccfbf1;--bg:#f0fdfa;--card:#fff;--text:#134e4a;--muted:#5f7d79;--line:#d5ebe7}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+header{background:linear-gradient(120deg,var(--teal-d),#14b8a6);color:#fff;padding:14px 16px}
+.head{max-width:1200px;margin:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:1.35rem}
+.badge{font-size:.72rem;font-weight:600;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);padding:3px 10px;border-radius:99px}
+.by{margin-left:auto;font-size:.8rem;opacity:.9}
+main{flex:1;width:100%;max-width:1200px;margin:auto;padding:14px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);grid-template-areas:"input" "preview" "settings"}
+@media(min-width:900px){
+  main{grid-template-columns:400px minmax(0,1fr);grid-template-areas:"input preview" "settings preview";grid-template-rows:auto 1fr;align-items:start}
+  .preview{position:sticky;top:12px}
+  #page{max-height:calc(100vh - 190px)}
+}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 2px 10px rgba(15,118,110,.07)}
+.input{grid-area:input}.preview{grid-area:preview}.settings{grid-area:settings}
+h2{font-size:.95rem;margin-bottom:10px;color:var(--teal-d)}
+h2:not(:first-child){margin-top:16px}
+label{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin:8px 0 4px}
+textarea,select,input[type=text]{width:100%;font:inherit;font-size:16px;color:var(--text);background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px}
+textarea{min-height:170px;resize:vertical;line-height:1.5}
+textarea:focus,select:focus,input:focus,button:focus-visible{outline:2px solid #14b8a6;outline-offset:1px}
+input[type=range]{width:100%;accent-color:var(--teal);height:30px}
+output{float:right;color:var(--teal)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1;min-width:0}
+button,.filebtn{font:inherit;font-size:.9rem;font-weight:600;border:0;border-radius:9px;padding:11px 14px;cursor:pointer;background:var(--teal);color:#fff;text-align:center}
+button:hover,.filebtn:hover{background:var(--teal-d)}
+button.alt{background:var(--teal-l);color:var(--teal-d)}
+button.alt:hover{background:#99f6e4}
+button:disabled{opacity:.45;cursor:not-allowed}
+.drop{border:2px dashed #5eead4;border-radius:11px;padding:12px;margin-top:8px;background:#f7fffd}
+.drop.over{background:var(--teal-l)}
+.filebtn{display:block;margin:8px 0 0}
+.check{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--text);margin-top:10px;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--teal)}
+.hint{font-size:.75rem;color:var(--muted);margin-top:6px;line-height:1.45}
+.bar{height:9px;background:var(--teal-l);border-radius:9px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
+[hidden]{display:none!important}
+.inks{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ink{width:36px;height:36px;flex:none;border-radius:50%;padding:0;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.ink.on{box-shadow:0 0 0 3px #14b8a6}
+input[type=color]{width:46px;height:38px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:3px}
+#page{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--line);box-shadow:0 8px 26px rgba(0,0,0,.14);background:#fff}
+.nav{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0}
+#pageInfo{font-weight:600;font-size:.9rem;min-width:100px;text-align:center}
+footer{background:var(--teal-d);color:#fff;text-align:center;padding:18px 12px;font-size:1rem}
+footer small{display:block;opacity:.8;font-size:.75rem;margin-top:4px}
+</style>
+</head>
+<body>
+<header>
+  <div class="head">
+    <h1>✍️ HandWrite Studio</h1>
+    <span class="badge">Free &amp; Unlimited</span>
+    <span class="by">by SOMEDEB DEY</span>
+  </div>
+</header>
+
+<main>
+  <section class="card input">
+    <h2>1. Your text</h2>
+    <textarea id="text" spellcheck="false" placeholder="Type or paste English / বাংলা text here…"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="alt" id="sample" type="button">Load sample</button>
+      <button class="alt" id="clear" type="button">Clear</button>
+    </div>
+
+    <div class="drop" id="drop">
+      <strong>📷 Image to text (OCR)</strong>
+      <label for="lang">Language in the image</label>
+      <select id="lang">
+        <option value="eng">English</option>
+        <option value="ben">Bengali (বাংলা)</option>
+        <option value="eng+ben">English + Bengali</option>
+      </select>
+      <label class="filebtn" for="file" style="color:#fff">Choose image</label>
+      <input type="file" id="file" accept="image/*" hidden>
+      <label class="check"><input type="checkbox" id="append"> Add to existing text instead of replacing it</label>
+      <div class="bar" id="ocrBar" role="progressbar" hidden><i></i></div>
+      <p class="hint" id="ocrMsg" aria-live="polite">Works best with clear, printed text. The first run downloads the language data. Your image stays on your device.</p>
+    </div>
+  </section>
+
+  <section class="card preview">
+    <h2>Live preview</h2>
+    <canvas id="page" width="1240" height="1754" aria-label="Handwritten page preview"></canvas>
+    <div class="nav">
+      <button class="alt" id="prev" type="button">‹ Prev</button>
+      <span id="pageInfo" aria-live="polite">Page 1 of 1</span>
+      <button class="alt" id="next" type="button">Next ›</button>
+    </div>
+    <div class="row">
+      <button id="png" type="button">⬇ This page (PNG)</button>
+      <button id="pdf" type="button">⬇ All pages (PDF)</button>
+    </div>
+    <div class="bar" id="pdfBar" role="progressbar" hidden><i></i></div>
+    <p class="hint" id="exportMsg" aria-live="polite"></p>
+  </section>
+
+  <section class="card settings">
+    <h2>2. Handwriting</h2>
+    <label for="font">English style</label>
+    <select id="font">
+      <option>Caveat</option><option>Kalam</option><option>Patrick Hand</option>
+      <option>Indie Flower</option><option>Shadows Into Light</option>
+    </select>
+    <label for="bnFont">Bengali style (বাংলা)</label>
+    <select id="bnFont"><option>Atma</option><option>Galada</option></select>
+
+    <h2>3. Paper</h2>
+    <select id="paper" aria-label="Paper style">
+      <option value="ruled">Ruled Notebook</option>
+      <option value="blank">Blank White</option>
+      <option value="cream">Cream / Vintage</option>
+      <option value="grid">Graph / Grid</option>
+    </select>
+    <div id="headerFields">
+      <label for="date">Date on page (ruled paper, optional)</label>
+      <input type="text" id="date" placeholder="23/12/2026">
+      <label class="check"><input type="checkbox" id="pageNo" checked> Write page numbers</label>
+    </div>
+
+    <h2>4. Ink</h2>
+    <div class="inks" id="inks">
+      <button type="button" class="ink" data-c="#1f47b5" style="background:#1f47b5" title="Classic Blue Ballpen" aria-label="Classic Blue Ballpen"></button>
+      <button type="button" class="ink" data-c="#1b1b1f" style="background:#1b1b1f" title="Black Gel Pen" aria-label="Black Gel Pen"></button>
+      <button type="button" class="ink" data-c="#14235c" style="background:#14235c" title="Dark Navy" aria-label="Dark Navy"></button>
+      <button type="button" class="ink" data-c="#c0262d" style="background:#c0262d" title="Red Pen" aria-label="Red Pen"></button>
+      <input type="color" id="color" value="#1f47b5" aria-label="Custom ink color" title="Custom color">
+    </div>
+
+    <h2>5. Layout</h2>
+    <label for="size">Font size <output></output></label><input type="range" id="size" min="24" max="68" value="40">
+    <label for="lineH">Line height <output></output></label><input type="range" id="lineH" min="40" max="100" value="58">
+    <label for="spacing">Letter spacing (English) <output></output></label><input type="range" id="spacing" min="-2" max="10" step="0.5" value="0">
+    <label for="top">Top margin <output></output></label><input type="range" id="top" min="120" max="400" value="200">
+    <label for="left">Left margin <output></output></label><input type="range" id="left" min="60" max="300" value="160">
+    <label class="check"><input type="checkbox" id="real" checked> Realistic effect (lighting, ink and line variation)</label>
+  </section>
+</main>
+
+<footer>
+  Developed by <strong>SOMEDEB DEY</strong>
+  <small>Your text and images are processed in your browser and are not uploaded.</small>
+</footer>
+
+<script>
+(() => {
+"use strict";
+const W = 1240, H = 1754;              // A4 page in layout units (150 dpi)
+const RIGHT = 70, BOTTOM = 90;
+const STORE = "handwrite-studio-v1";
+const SIZE_FIX = {"Caveat":1.12,"Kalam":0.92,"Patrick Hand":1,"Indie Flower":0.95,"Shadows Into Light":0.96};
+const BENGALI = /[\u0980-\u09FF]/;
+const $ = id => document.getElementById(id);
+const canvas = $("page");
+const measureCtx = document.createElement("canvas").getContext("2d");
+const nativeSpacing = "letterSpacing" in measureCtx;
+const SETTINGS = ["text","font","bnFont","paper","date","color","size","lineH","spacing","top","left","lang"];
+const CHECKS = ["real","pageNo","append"];
+let pages = [[]], current = 0, timer = 0, run = 0, busy = false;
+
+/* ---------- helpers ---------- */
+function rng(seed) {                    // deterministic, so preview matches the download
+  return () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function options() {
+  const font = $("font").value;
+  return {
+    font, bn: $("bnFont").value, paper: $("paper").value, color: $("color").value,
+    size: +$("size").value * SIZE_FIX[font], lineH: +$("lineH").value,
+    spacing: +$("spacing").value, top: +$("top").value, left: +$("left").value,
+    real: $("real").checked, date: $("date").value.trim(), pageNo: $("pageNo").checked
+  };
+}
+
+const fontString = o => `${o.size}px "${o.font}", "${o.bn}", cursive`;
+
+/* Split into letters without breaking Bengali conjuncts */
+function graphemes(s) {
+  const raw = window.Intl && Intl.Segmenter
+    ? Array.from(new Intl.Segmenter("bn", {granularity:"grapheme"}).segment(s), x => x.segment)
+    : s.match(/\P{M}(?:\p{M}|\u200C|\u200D)*|\p{M}+/gu) || [];
+  const out = [];
+  for (const g of raw) {
+    if (out.length && /\u09CD[\u200C\u200D]?$/.test(out[out.length - 1])) out[out.length - 1] += g;
+    else out.push(g);
+  }
+  return out;
+}
+
+/* Letter spacing is applied to non-Bengali words only, to keep the matra joined */
+function measure(ctx, word, o) {
+  const sp = BENGALI.test(word) ? 0 : o.spacing;
+  if (nativeSpacing) { ctx.letterSpacing = sp + "px"; return ctx.measureText(word).width; }
+  return ctx.measureText(word).width + sp * graphemes(word).length;
+}
+
+function drawWord(ctx, word, x, y, o) {
+  const sp = BENGALI.test(word) ? 0 : o.spacing;
+  if (nativeSpacing) { ctx.letterSpacing = sp + "px"; ctx.fillText(word, x, y); return; }
+  if (!sp) { ctx.fillText(word, x, y); return; }
+  for (const g of graphemes(word)) { ctx.fillText(g, x, y); x += ctx.measureText(g).width + sp; }
+}
+
+/* ---------- layout: text -> lines -> pages ---------- */
+function layout(text, o) {
+  measureCtx.font = fontString(o);
+  const maxW = W - o.left - RIGHT - 12;
+  const perPage = Math.max(1, Math.floor((H - BOTTOM - o.top) / o.lineH) + 1);
+  const space = measure(measureCtx, " ", o) || o.size * 0.25;
+  const lines = [];
+
+  for (const para of text.replace(/\r\n?/g, "\n").replace(/\t/g, "    ").normalize("NFC").split("\n")) {
+    let line = [], x = 0, gap = 0;
+    const flush = () => { lines.push(line); line = []; x = 0; gap = 0; };
+    for (const token of para.split(/( +)/)) {
+      if (!token) continue;
+      if (token[0] === " ") { gap += token.length * space; continue; }
+      let width = measure(measureCtx, token, o);
+      if (line.length && x + gap + width > maxW) flush();
+      let start = x + gap;
+      if (width <= maxW) {
+        if (start + width > maxW) start = 0;
+        line.push({t: token, x: start});
+        x = start + width;
+      } else {                           // very long word or URL: break between letters
+        if (line.length) flush();
+        let part = "";
+        for (const g of graphemes(token)) {
+          if (part && measure(measureCtx, part + g, o) > maxW) {
+            line.push({t: part, x: 0}); flush(); part = g;
+          } else part += g;
+        }
+        line.push({t: part, x: 0});
+        x = measure(measureCtx, part, o);
+      }
+      gap = 0;
+    }
+    flush();
+  }
+  while (lines.length && !lines[lines.length - 1].length) lines.pop();
+
+  const result = [];
+  for (let i = 0; i < lines.length; i += perPage) result.push(lines.slice(i, i + perPage));
+  return result.length ? result : [[]];
+}
+
+/* ---------- paper ---------- */
+let grain;
+function grainTile() {
+  if (grain) return grain;
+  grain = document.createElement("canvas");
+  grain.width = grain.height = 220;
+  const g = grain.getContext("2d"), r = rng(99);
+  for (let i = 0; i < 5200; i++) {
+    g.fillStyle = r() > 0.5 ? "rgba(90,70,40,.055)" : "rgba(255,255,255,.35)";
+    g.fillRect(r() * 220, r() * 220, 1 + r(), 1 + r());
+  }
+  return grain;
+}
+
+function line(ctx, x1, y1, x2, y2, color, width) {
+  ctx.strokeStyle = color; ctx.lineWidth = width;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+
+function drawPaper(ctx, o, index) {
+  ctx.fillStyle = o.paper === "cream" ? "#f6ecd2" : o.paper === "blank" ? "#ffffff" : "#fdfdfb";
+  ctx.fillRect(0, 0, W, H);
+
+  if (o.paper === "cream") {
+    const r = rng(500 + index);
+    for (let i = 0; i < 14; i++) {
+      const x = r() * W, y = r() * H, rad = 40 + r() * 200;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, "rgba(160,115,50,.09)"); g.addColorStop(1, "rgba(160,115,50,0)");
+      ctx.fillStyle = g; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+  }
+
+  if (o.paper === "grid") {
+    const step = o.lineH / 2;
+    for (let x = o.left % step; x < W; x += step) line(ctx, x, 0, x, H, "rgba(40,140,150,.22)", 1);
+    for (let y = o.top % step; y < H; y += step) line(ctx, 0, y, W, y, "rgba(40,140,150,.22)", 1);
+  }
+
+  if (o.paper === "ruled") {
+    const head = Math.max(80, o.top - o.lineH);
+    for (let y = o.top; y <= H - BOTTOM + 1; y += o.lineH) line(ctx, 0, y, W, y, "#b8cfe6", 1.6);
+    line(ctx, 0, head, W, head, "#d9707a", 2);
+    line(ctx, o.left - 22, 0, o.left - 22, H, "#e2858d", 2.4);
+    line(ctx, o.left - 16, 0, o.left - 16, H, "rgba(226,133,141,.45)", 1.2);
+
+    const y = head - 22;
+    ctx.font = "26px system-ui, sans-serif"; ctx.fillStyle = "#6b7f99";
+    if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+    ctx.fillText("Date:", W - 360, y);
+    ctx.fillText("Page No.:", W - 360, y - 38);
+    ctx.font = fontString({...o, size: 36}); ctx.fillStyle = o.color;
+    if (o.date) ctx.fillText(o.date, W - 280, y, 220);
+    if (o.pageNo) ctx.fillText(String(index + 1), W - 225, y - 38);
+  }
+}
+
+function drawLighting(ctx, index) {
+  let g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "rgba(255,250,230,.10)");
+  g.addColorStop(0.55, "rgba(0,0,0,0)");
+  g.addColorStop(1, "rgba(30,35,60,.13)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  g = ctx.createLinearGradient(0, 0, 90, 0);              // binding shadow
+  g.addColorStop(0, "rgba(0,0,0,.14)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 90, H);
+
+  g = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.3, W / 2, H / 2, H * 0.72);
+  g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.09)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = ctx.createPattern(grainTile(), "repeat");
+  ctx.fillRect(0, 0, W, H);
+}
+
+/* ---------- render one page at any resolution ---------- */
+function render(target, index, scale) {
+  const o = options();
+  target.width = Math.round(W * scale);
+  target.height = Math.round(H * scale);
+  const ctx = target.getContext("2d");
+  ctx.scale(scale, scale);
+  drawPaper(ctx, o, index);
+
+  ctx.font = fontString(o);
+  ctx.fillStyle = o.color;
+  ctx.textBaseline = "alphabetic";
+  const r = rng(1000 + index * 7919);
+  const jit = amount => o.real ? (r() - 0.5) * 2 * amount : 0;
+
+  (pages[index] || []).forEach((words, i) => {
+    const base = o.top + i * o.lineH - Math.max(3, o.size * 0.1);
+    const shift = jit(5), slope = jit(0.0022);
+    for (const w of words) {
+      ctx.save();
+      ctx.translate(o.left + shift + w.x, base + w.x * slope + jit(1.7));
+      ctx.rotate(jit(0.012));
+      const s = 1 + jit(0.018);
+      ctx.scale(s, s);
+      ctx.globalAlpha = o.real ? 0.84 + r() * 0.16 : 1;
+      drawWord(ctx, w.t, 0, 0, o);
+      ctx.restore();
+    }
+  });
+
+  if (o.real) drawLighting(ctx, index);
+}
+
+/* ---------- fonts and preview ---------- */
+async function loadFonts() {
+  if (!document.fonts) return;
+  const o = options();
+  const chars = Array.from(new Set($("text").value + o.date + "Aa1অআক")).join("");
+  const all = Promise.all([o.font, o.bn].map(f => document.fonts.load(`40px "${f}"`, chars)));
+  // Never block the preview for long if the network is slow
+  await Promise.race([all.catch(() => {}), new Promise(done => setTimeout(done, 4000))]);
+}
+
+function show() {
+  current = Math.min(Math.max(current, 0), pages.length - 1);
+  render(canvas, current, 1);
+  $("pageInfo").textContent = `Page ${current + 1} of ${pages.length}`;
+  $("prev").disabled = current === 0;
+  $("next").disabled = current === pages.length - 1;
+}
+
+async function refresh() {
+  const id = ++run;
+  await loadFonts();
+  if (id !== run) return;               // a newer edit is already on its way
+  pages = layout($("text").value, options());
+  show();
+}
+
+function schedule() {
+  clearTimeout(timer);
+  timer = setTimeout(() => { save(); refresh(); }, 180);
+}
+
+/* ---------- settings ---------- */
+function save() {
+  const data = {};
+  SETTINGS.forEach(k => data[k] = $(k).value);
+  CHECKS.forEach(k => data[k] = $(k).checked);
+  try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) {}
+}
+
+function restore() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORE));
+    if (!data) return false;
+    SETTINGS.forEach(k => { if (typeof data[k] === "string") $(k).value = data[k]; });
+    CHECKS.forEach(k => { if (typeof data[k] === "boolean") $(k).checked = data[k]; });
+    return true;
+  } catch (e) { return false; }
+}
+
+function syncUI() {
+  for (const id of ["size","lineH","spacing","top","left"])
+    document.querySelector(`label[for=${id}] output`).textContent = $(id).value;
+  document.querySelectorAll(".ink").forEach(b => b.classList.toggle("on", b.dataset.c === $("color").value));
+  $("headerFields").hidden = $("paper").value !== "ruled";
+}
+
+/* ---------- libraries, loaded only when needed ---------- */
+const scripts = {};
+function loadScript(src) {
+  return scripts[src] || (scripts[src] = new Promise((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = ok;
+    s.onerror = () => { delete scripts[src]; s.remove(); fail(new Error("Could not load a library. Check your internet connection.")); };
+    document.head.appendChild(s);
+  }));
+}
+
+function progress(id, fraction) {
+  const bar = $(id);
+  bar.hidden = fraction === null;
+  if (fraction !== null) {
+    bar.firstElementChild.style.width = Math.round(fraction * 100) + "%";
+    bar.setAttribute("aria-valuenow", Math.round(fraction * 100));
+  }
+}
+
+/* ---------- OCR ---------- */
+async function prepareImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode().catch(() => { throw new Error("This image format can't be opened here. Try a JPG or PNG."); });
+    const long = Math.max(img.naturalWidth, img.naturalHeight);
+    const k = long > 2600 ? 2600 / long : long < 1200 ? Math.min(2, 1200 / long) : 1;
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k);
+    c.height = Math.round(img.naturalHeight * k);
+    const x = c.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);   // transparent screenshots
+    x.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+async function ocr(file) {
+  if (!file || busy) return;
+  if (!file.type.startsWith("image/")) { $("ocrMsg").textContent = "Please choose an image file."; return; }
+  busy = true;
+  $("file").disabled = true;
+  const msg = $("ocrMsg");
+  let worker;
+  try {
+    progress("ocrBar", 0.02);
+    msg.textContent = "Loading the OCR engine…";
+    const image = await prepareImage(file);
+    await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
+    worker = await Tesseract.createWorker($("lang").value, 1, {
+      logger: m => {
+        const reading = m.status === "recognizing text";
+        progress("ocrBar", reading ? 0.3 + m.progress * 0.7 : Math.min(0.3, 0.05 + m.progress * 0.25));
+        msg.textContent = reading ? `Reading text… ${Math.round(m.progress * 100)}%` : "Preparing language data…";
+      }
+    });
+    const {data} = await worker.recognize(image);
+    const found = data.text.trim();
+    if (!found) { msg.textContent = "No text found. Try a sharper, straighter, well-lit photo."; return; }
+    const box = $("text");
+    box.value = $("append").checked && box.value.trim() ? box.value.trimEnd() + "\n\n" + found : found;
+    current = 0;
+    msg.textContent = "Done. Check the text box for mistakes; the preview updates as you edit.";
+    schedule();
+    box.scrollIntoView({behavior:"smooth", block:"center"});
+  } catch (e) {
+    msg.textContent = "OCR failed: " + (e && e.message ? e.message : e);
+  } finally {
+    if (worker) await worker.terminate();
+    progress("ocrBar", null);
+    busy = false;
+    $("file").disabled = false;
+    $("file").value = "";
+  }
+}
+
+/* ---------- export ---------- */
+function saveBlob(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+
+async function prepareExport() {        // make sure the latest edit is included
+  clearTimeout(timer);
+  save();
+  await refresh();
+}
+
+async function downloadPNG() {
+  $("png").disabled = true;
+  try {
+    await prepareExport();
+    const c = document.createElement("canvas");
+    render(c, current, 2);              // 2480 x 3508, 300 dpi
+    const blob = await new Promise(ok => c.toBlob(ok, "image/png"));
+    if (!blob) throw new Error("The device ran out of memory.");
+    saveBlob(blob, `handwrite-page-${current + 1}.png`);
+    $("exportMsg").textContent = "PNG saved to your downloads.";
+  } catch (e) {
+    $("exportMsg").textContent = "Export failed: " + e.message;
+  } finally { $("png").disabled = false; }
+}
+
+async function downloadPDF() {
+  $("pdf").disabled = true;
+  try {
+    $("exportMsg").textContent = "Preparing PDF…";
+    await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+    await prepareExport();
+    const doc = new window.jspdf.jsPDF({unit:"mm", format:"a4", compress:true});
+    const c = document.createElement("canvas");
+    const total = pages.length;
+    for (let i = 0; i < total; i++) {
+      $("exportMsg").textContent = `Adding page ${i + 1} of ${total}…`;
+      progress("pdfBar", (i + 1) / total);
+      await new Promise(done => setTimeout(done, 0));      // let the screen update
+      render(c, i, 1.6);
+      if (i) doc.addPage();
+      doc.addImage(c.toDataURL("image/jpeg", 0.9), "JPEG", 0, 0, 210, 297);
+    }
+    doc.save("handwrite-studio.pdf");
+    $("exportMsg").textContent = `PDF saved (${total} page${total > 1 ? "s" : ""}).`;
+  } catch (e) {
+    $("exportMsg").textContent = "Export failed: " + e.message;
+  } finally {
+    progress("pdfBar", null);
+    $("pdf").disabled = false;
+  }
+}
+
+/* ---------- events ---------- */
+const SAMPLE = "My Study Notes\n\nHandWrite Studio turns typed text into pages that look written by hand. Change the pen, paper and style until it feels like your own.\n\nআমার পড়ার নোট\nবাংলা লেখাও সুন্দরভাবে হাতের লেখায় রূপান্তর করা যায়। যুক্তাক্ষর যেমন ক্ষ, জ্ঞ, ন্ত্র ঠিকভাবে দেখা যাবে।\n\n1. Read the chapter once.\n2. Write the key points.\n3. Revise after two days.";
+
+document.querySelectorAll(".settings input, .settings select, #text, #lang, #append").forEach(el =>
+  el.addEventListener("input", () => { syncUI(); schedule(); }));
+document.querySelectorAll(".settings select, .settings input[type=checkbox]").forEach(el =>
+  el.addEventListener("change", () => { syncUI(); schedule(); }));
+$("inks").addEventListener("click", e => {
+  if (!e.target.dataset.c) return;
+  $("color").value = e.target.dataset.c; syncUI(); schedule();
+});
+$("sample").onclick = () => {
+  if ($("text").value.trim() && !confirm("Replace your text with the sample?")) return;
+  $("text").value = SAMPLE; current = 0; schedule();
+};
+$("clear").onclick = () => {
+  if ($("text").value.trim() && !confirm("Clear all text?")) return;
+  $("text").value = ""; current = 0; schedule();
+};
+$("prev").onclick = () => { current--; show(); };
+$("next").onclick = () => { current++; show(); };
+$("file").onchange = e => ocr(e.target.files[0]);
+const drop = $("drop");
+["dragenter","dragover"].forEach(n => drop.addEventListener(n, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(n => drop.addEventListener(n, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => ocr(e.dataTransfer.files[0]));
+$("png").onclick = downloadPNG;
+$("pdf").onclick = downloadPDF;
+if (document.fonts) document.fonts.addEventListener("loadingdone", () => schedule());
+
+if (!restore()) {
+  $("text").value = SAMPLE;
+  $("date").value = new Date().toLocaleDateString("en-GB");
+}
+syncUI();
+refresh();
+})();
+</script>
+</body>
+</html>
